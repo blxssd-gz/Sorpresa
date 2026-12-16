@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Una sorpresa para Irene</title>
+<meta name="claude:search" content="Una web sorpresa para Irene: un mensaje de amor y después un ramo de rosas moradas en 3D que se puede girar y acercar con los dedos.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#150a22;--ink:#ffe6ee;--rose:#c79bff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 1.3rem/1.5 "Cormorant Garamond",Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+section{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;transition:opacity 1s,visibility 1s}
+section.off{opacity:0;visibility:hidden}
+h1{font-style:italic;font-weight:500;font-size:3rem;line-height:1.15;margin:0 0 1rem}
+p{max-width:22em;margin:0 0 2rem;font-size:1.7rem}
+button{font:inherit;color:var(--bg);background:var(--rose);border:0;border-radius:2rem;padding:.7rem 2rem}
+#fin{position:fixed;left:1rem;right:1rem;bottom:calc(1.5rem + env(safe-area-inset-bottom,0px));text-align:center;font-style:italic;font-size:1.6rem;opacity:0;transition:opacity 2s;pointer-events:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<section id="a"><h1>Irene, tengo una sorpresa para ti</h1><p>No celebramos nada. Solo es para ti.</p><button id="b1">Abrir sorpresa</button></section>
+<section id="m" class="off"><p>Aunque no nos podamos ver, siempre te amaré ❤️</p><button id="b2">Ver mi regalo</button></section>
+<div id="fin">Te amo, Irene ❤️</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),R=Math.random,T=Math.PI*2,V=(a,b,c)=>new THREE.Vector3(a,b,c);
+let go=0;
+$('b1').onclick=()=>{$('a').classList.add('off');$('m').classList.remove('off')};
+$('b2').onclick=()=>{$('m').classList.add('off');go=performance.now();setTimeout(()=>$('fin').style.opacity=1,2500)};
+const rd=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+rd.setPixelRatio(Math.min(devicePixelRatio||1,2));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100),G=new THREE.Group();
+sc.background=new THREE.Color(0x150a22);sc.add(G,new THREE.HemisphereLight(0xfff0ff,0x2a1440,.8));
+const L=new THREE.DirectionalLight(0xffffff,.65);L.position.set(2,5,6);sc.add(L);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide,roughness:.75});
+function surf(f,m){const g=new THREE.PlaneGeometry(1,1,12,10),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const q=f(p.getX(i)*2,p.getY(i)+.5);p.setXYZ(i,q[0],q[1],q[2])}
+ g.computeVertexNormals();return new THREE.Mesh(g,m)}
+const petals=[0x4b1478,0x6a1fa8,0x8b3fd1,0xa766e3,0xc291f0].map(mat),verde=mat(0x2f7d46);
+function rosa(){const f=new THREE.Group();
+ [[3,.1,.42],[4,.19,.44],[5,.29,.43],[5,.4,.38],[6,.52,.29]].forEach(([n,r,h],l)=>{
+  for(let i=0;i<n;i++){const p=surf((v,u)=>{
+    const a=v*(Math.PI/n)*1.35*Math.sin(.5+u*1.9),rr=r*Math.sin(u*1.5)+(l>2?.09*u*u*u:0);
+    return [rr*Math.sin(a),h*u*(1-.22*v*v*v*v)-(l>3?.1*u*u*u:0),rr*Math.cos(a)]},petals[l]);
+   p.rotation.y=i/n*T+l*.8;f.add(p)}});
+ return f}
+function tallo(a,b,r){const c=new THREE.QuadraticBezierCurve3(a,V(a.x*.3,(a.y+b.y)/2,a.z*.3),b);
+ G.add(new THREE.Mesh(new THREE.TubeGeometry(c,20,r,6),verde))}
+const base=V(0,-1.1,0),flores=[];
+[[0,0],[6,.75],[11,1.4]].forEach(([n,d],k)=>{for(let i=0;i<(n||1);i++){
+ const a=i/(n||1)*T+k*.3,pos=V(Math.cos(a)*d,1.45-d*d*.32,Math.sin(a)*d),f=rosa();
+ f.position.copy(pos);f.quaternion.setFromUnitVectors(V(0,1,0),pos.clone().sub(base).normalize());
+ G.add(f);flores.push(f);tallo(pos,base,.028);tallo(base,V(-pos.x*.3,-2.5,-pos.z*.3),.028)}});
+const hoja=(v,u)=>[v*.23*Math.sin(u*Math.PI),u*.85,.14*Math.abs(v)-.2*u*u];
+for(let i=0;i<16;i++){const a=i/16*T,h=surf(hoja,verde);h.position.set(Math.cos(a)*1.15,.25,Math.sin(a)*1.15);
+ h.rotation.order='YXZ';h.rotation.set(1,Math.PI/2-a,0);G.add(h)}
+const blanco=mat(0xf3e9ff),bola=new THREE.SphereGeometry(.035,8,6);
+for(let i=0;i<220;i++){const a=R()*T,d=Math.sqrt(R())*1.75,s=new THREE.Mesh(bola,blanco);
+ s.position.set(Math.cos(a)*d,1.5-d*d*.32+R()*.3,Math.sin(a)*d);G.add(s)}
+function cono(r0,r1,y0,y1,ola,m){G.add(surf((v,u)=>{const a=v*Math.PI,t=u*(1+ola*Math.sin(a*6)),r=r0+(r1-r0)*t;
+ return [r*Math.sin(a),y0+(y1-y0)*t,r*Math.cos(a)]},m))}
+cono(.22,1.55,-1.5,.55,.09,mat(0xe8dcf5));cono(.2,.45,-2.1,-1.35,.05,mat(0xd5c2ec));
+const cinta=mat(0x7b2cbf),an=new THREE.Mesh(new THREE.TorusGeometry(.32,.07,10,32),cinta);
+an.rotation.x=Math.PI/2;an.position.y=-1.3;G.add(an);
+for(const s of [-1,1]){const m=new THREE.Mesh(new THREE.TorusGeometry(.2,.055,8,24),cinta);
+ m.position.set(s*.2,-1.3,.4);m.scale.y=.6;m.rotation.z=s*.35;G.add(m);
+ const c=surf((v,u)=>[v*.06+s*u*.3,-u*.75,u*.1],cinta);c.position.set(0,-1.32,.42);G.add(c)}
+let dist=11,px=null,py,vel=.004,tilt=.38;const dedos=new Map();let pinza=0;
+function size(){rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+ dist=Math.max(10,6.8/cam.aspect)}
+addEventListener('resize',size);size();
+const c=$('c');
+c.onpointerdown=e=>{dedos.set(e.pointerId,e);px=e.clientX;py=e.clientY;pinza=0};
+c.onpointermove=e=>{if(!dedos.has(e.pointerId))return;dedos.set(e.pointerId,e);
+ if(dedos.size>1){const [a,b]=[...dedos.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  if(pinza)dist=Math.max(6,Math.min(30,dist*pinza/d));pinza=d;return}
+ vel=(e.clientX-px)*.008;tilt=Math.max(-.2,Math.min(1.2,tilt+(e.clientY-py)*.005));px=e.clientX;py=e.clientY};
+c.onpointerup=c.onpointercancel=e=>{dedos.delete(e.pointerId);pinza=0;px=null};
+(function draw(now){G.rotation.y+=vel;vel+=(.004-vel)*.05;
+ const t=go?Math.min(1,(now-go)/2500):0,e=1-(1-t)**3;G.scale.setScalar(.4+.6*e);
+ flores.forEach(f=>f.scale.setScalar(.45+.55*e));
+ cam.position.set(0,Math.sin(tilt)*dist,Math.cos(tilt)*dist);cam.lookAt(0,-.15,0);
+ rd.render(sc,cam);requestAnimationFrame(draw)})(0);
+</script></body></html>
